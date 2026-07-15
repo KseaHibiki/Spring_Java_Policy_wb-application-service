@@ -1,0 +1,12 @@
+target/
+*.class
+*.jar
+*.war
+*.iml
+.idea/
+.classpath
+.project
+.settings/
+.factorypath
+*.log
+logs/

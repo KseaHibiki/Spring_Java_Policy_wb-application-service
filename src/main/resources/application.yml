@@ -1,0 +1,132 @@
+server:
+  port: 8003
+
+spring:
+  application:
+    name: application-service
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:3306/gov_application?connectionCollation=utf8mb4_unicode_ci&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${MYSQL_USER:gov}
+    password: ${MYSQL_PWD:gov123}
+    type: com.alibaba.druid.pool.DruidDataSource
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 20
+      max-wait: 60000
+      validation-query: SELECT 1
+      test-on-borrow: false
+      test-on-return: false
+      test-while-idle: true
+      time-between-eviction-runs-millis: 60000
+      min-evictable-idle-time-millis: 300000
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+    table: flyway_schema_history
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+      password: ${REDIS_PWD:redis123}
+      database: 0
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:localhost:8848}
+    # 启用 Feign 断路器，使 fallback 生效
+    circuitbreaker:
+      enabled: true
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 3000
+            read-timeout: 5000
+            logger-level: BASIC
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:gov}
+    password: ${RABBITMQ_PWD:gov123}
+    virtual-host: /
+    # 生产者 confirm：消息投递到 Broker 后回调
+    publisher-confirm-type: correlated
+    # 生产者 returns：消息无法路由时回调
+    publisher-returns: true
+    template:
+      mandatory: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 50MB
+
+# 文件上传存储路径（使用绝对路径，避免 Tomcat 相对路径解析问题）
+app:
+  upload-path: ${UPLOAD_PATH:d:/data/uploads}
+
+# ClamAV 防病毒扫描配置
+clamav:
+  host: ${CLAMAV_HOST:localhost}
+  port: ${CLAMAV_PORT:3310}
+  enabled: ${CLAMAV_ENABLED:true}    # 设为 false 可跳过扫描（如开发环境无 ClamAV 时）
+  timeout: 30000                     # 扫描超时 30 秒
+
+# MyBatis-Plus
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+
+# Knife4j
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+# Resilience4j 断路器配置
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        failure-rate-threshold: 50          # 失败率阈值 50% 触发断路
+        slow-call-rate-threshold: 60        # 慢调用比例阈值 60%
+        slow-call-duration-threshold: 3s    # 慢调用判定阈值 3 秒
+        wait-duration-in-open-state: 10s    # 断路器打开后等待 10s 进入半开
+        sliding-window-size: 20             # 滑动窗口大小
+        sliding-window-type: COUNT_BASED
+        minimum-number-of-calls: 10         # 最少调用次数才计算失败率
+        permitted-number-of-calls-in-half-open-state: 5
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 6s               # Feign 调用总超时 6 秒
+
+# Actuator + Prometheus 监控
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
+
+logging:
+  level:
+    com.gov.application: debug
